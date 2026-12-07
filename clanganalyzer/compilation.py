@@ -3,7 +3,7 @@
 
 import json
 import os
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -115,23 +115,22 @@ class CompilationDatabase:
     def file_commonprefix(filename: str) -> Path | None:
         """Create file prefix from a compilation database entries."""
         with open(filename, encoding="utf-8") as handle:
-            return _commonprefix(item["file"] for item in json.load(handle))
+            return _commonprefix(os.path.normpath(os.path.join(item["directory"], item["file"])) for item in json.load(handle))
 
 
-def _commonprefix(files: Iterator[str]) -> Path | None:
-    """Fixed version of os.path.commonprefix.
+def _commonprefix(files: Iterable[str]) -> Path | None:
+    """Find the common directory of the given files.
 
     :param files: list of file names.
-    :return: the longest path prefix that is a prefix of all files, or None if no common prefix."""
-    result = None
-    for current in files:
-        result = os.path.commonprefix([result, current]) if result is not None else current  # noqa: RUF071  # behavior kept as is
-
-    if result is None or result == "":
+    :return: the longest common directory of all files, or None if no common directory."""
+    directories = [os.path.dirname(file) for file in files]
+    if not directories:
         return None
-    if not os.path.isdir(result):
-        return Path(os.path.dirname(result))
-    return Path(os.path.abspath(result))
+    try:
+        return Path(os.path.commonpath(directories))
+    except ValueError:
+        # mix of absolute and relative paths, or different drives
+        return None
 
 
 def classify_source(filename: str, c_compiler: bool = True) -> str | None:
