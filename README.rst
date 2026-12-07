@@ -71,7 +71,7 @@ To run the analysis you need:
    CMake can generate one with ``-DCMAKE_EXPORT_COMPILE_COMMANDS=ON``; for
    other build systems, use `Bear`_.
 
-The tool itself requires a **Python** interpreter (version 3.10 or later).
+The tool itself requires a **Python** interpreter (version 3.11 or later).
 It has been tested on FreeBSD, GNU/Linux, macOS and Windows.
 
 Unlike earlier versions, this package does not intercept build commands:

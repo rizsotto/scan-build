@@ -22,16 +22,16 @@ classifiers = [
     "Intended Audience :: Developers",
     "Programming Language :: C",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development :: Compilers",
     "Topic :: Software Development :: Quality Assurance",
     "Typing :: Typed"
 ]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = []
 
 [project.urls]
@@ -73,7 +73,7 @@ include = [
 
 [tool.ruff]
 line-length = 127
-target-version = "py310"
+target-version = "py311"
 
 [tool.ruff.lint]
 select = [

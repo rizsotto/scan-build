@@ -8,7 +8,7 @@ This document provides guidelines for AI agents contributing to the clanganalyze
 
 ### Key Objectives
 - Maintain a simple, focused tool for Clang static analysis
-- Support modern Python (3.10+) with proper type annotations
+- Support modern Python (3.11+) with proper type annotations
 - Keep the codebase clean and maintainable
 - Provide reliable static analysis for C/C++ projects
 
