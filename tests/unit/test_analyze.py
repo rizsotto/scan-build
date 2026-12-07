@@ -400,3 +400,29 @@ class SilentAnalyzerTest(unittest.TestCase):
                 status = sut.analyze_build()
         self.assertNotEqual(2, status)
 
+
+class ReportFailurePreprocessErrorTest(unittest.TestCase):
+    def test_failure_reported_when_preprocessing_fails(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            filename = os.path.join(tmp_dir, "test.c")
+            with open(filename, "w") as handle:
+                handle.write("#include <nonexistent_header.h>\n")
+            opts = {
+                "clang": "clang",
+                "directory": tmp_dir,
+                "flags": [],
+                "source": filename,
+                "output_dir": tmp_dir,
+                "language": "c",
+                "error_output": ["fatal error: 'nonexistent_header.h' file not found"],
+                "exit_code": 1,
+            }
+            sut.report_failure(opts)
+            info_files = glob.glob(os.path.join(tmp_dir, "failures", "*.info.txt"))
+            self.assertEqual(1, len(info_files))
+            base = info_files[0][: -len(".info.txt")]
+            self.assertTrue(os.path.exists(base + ".stderr.txt"))
+            # the report links the preprocessed file, so it must exist
+            self.assertTrue(os.path.exists(base))
+            with open(info_files[0]) as handle:
+                self.assertEqual(filename, handle.readline().strip())

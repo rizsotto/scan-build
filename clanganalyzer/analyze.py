@@ -317,7 +317,12 @@ def report_failure(opts: dict[str, Any]) -> None:
     try:
         cwd = opts["directory"]
         cmd = get_arguments([opts["clang"], "-fsyntax-only", "-E"] + opts["flags"] + [opts["source"], "-o", name], cwd)
-        run_command(cmd, cwd=cwd)
+        try:
+            run_command(cmd, cwd=cwd)
+        except subprocess.CalledProcessError:
+            # e.g. a missing header: the preprocessed file stays empty, but
+            # the failure still has to be reported
+            logger.info("failed to preprocess %s", opts["source"], exc_info=True)
         # write general information about the crash. (write "\n" instead of
         # os.linesep: the text mode handle translates it on windows, while
         # os.linesep would end up as "\r\r\n".)
