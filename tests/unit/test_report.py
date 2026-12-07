@@ -177,7 +177,7 @@ class CrashFormatterTest(unittest.TestCase):
         self.assertEqual(result, "memory___security")
 
         result = sut.to_css_class("Use after 'free'")
-        self.assertEqual(result, "use_after_free")
+        self.assertEqual(result, "use_after__free_")
 
         result = sut.to_css_class("Logic error")
         self.assertEqual(result, "logic_error")
@@ -225,7 +225,7 @@ class BugFormatterTest(unittest.TestCase):
         self.assertEqual(formatted.category, "Memory &amp; Security")
         self.assertEqual(formatted.type, "Use after &apos;free&apos;")
         self.assertEqual(formatted.function, "test_function")
-        self.assertEqual(formatted.type_class, "bt_memory___security_use_after_free")
+        self.assertEqual(formatted.type_class, "bt_memory___security_use_after__free_")
 
     def test_bug_vars(self):
         bug = sut.Bug(
@@ -620,11 +620,47 @@ class RefactoredMethodsTest(unittest.TestCase):
         sut._write_bug_report(output, "prefix", "/fake/dir", [special_bug])
         content = output.getvalue()
 
-        # Content should be processed by escape() function
-        # The exact escaping depends on the formatter implementation
-        self.assertIn("Logic", content)  # Part of the category should be there
-        self.assertIn("Buffer Overflow", content)  # Part of the type should be there
-        self.assertIn("dangerous", content)  # Part of the function should be there
+        self.assertIn("Logic &amp; Memory", content)
+        self.assertIn("Buffer Overflow &gt; 255", content)
+        self.assertIn("dangerous&lt;T&gt;", content)
+        self.assertIn("src/test&lt;script&gt;.c", content)
+        self.assertNotIn("<script>", content)
+        self.assertNotIn("<T>", content)
+
+
+class SpecialCharactersInReportTest(unittest.TestCase):
+    def test_summary_and_rows_are_escaped_and_classes_match(self):
+        import io
+        import re
+
+        bug = sut.Bug(
+            file="a.c",
+            line=1,
+            path_length=1,
+            category="<b>Cat</b>",
+            type="a\"b'c<d>",
+            function="f",
+            report="r.html",
+        )
+        counter = sut.BugCounter()
+        counter(bug)
+        summary = io.StringIO()
+        sut._write_bug_summary(summary, counter)
+        rows = io.StringIO()
+        sut._write_bug_report(rows, None, Path("/fake"), [bug])
+        text = summary.getvalue() + rows.getvalue()
+
+        self.assertNotIn("<b>", text)
+        self.assertNotIn("<d>", text)
+        self.assertIn("&lt;b&gt;Cat&lt;/b&gt;", summary.getvalue())
+        self.assertIn("a&quot;b&apos;c&lt;d&gt;", summary.getvalue())
+        checkbox_class = re.search(r"ToggleDisplay\(this,'([^']*)'\)", summary.getvalue())
+        row_class = re.search(r'<tr class="([^"]*)">', rows.getvalue())
+        self.assertIsNotNone(checkbox_class)
+        self.assertIsNotNone(row_class)
+        assert checkbox_class and row_class
+        self.assertEqual(checkbox_class.group(1), row_class.group(1))
+        self.assertRegex(row_class.group(1), r"^[a-z0-9_]+$")
 
 
 class AssembleCoverTest(unittest.TestCase):

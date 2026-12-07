@@ -155,7 +155,7 @@ def _write_bug_summary(handle: TextIO, bug_counter: "BugCounter") -> None:
             reindent(
                 f"""
         |    <tr>
-        |      <th>{category}</th><th colspan=2></th>
+        |      <th>{escape(category)}</th><th colspan=2></th>
         |    </tr>""",
                 indent,
             )
@@ -165,7 +165,7 @@ def _write_bug_summary(handle: TextIO, bug_counter: "BugCounter") -> None:
                 reindent(
                     f"""
         |    <tr>
-        |      <td class="SUMM_DESC">{bug_type.bug_type}</td>
+        |      <td class="SUMM_DESC">{escape(bug_type.bug_type)}</td>
         |      <td class="Q">{bug_type.bug_count}</td>
         |      <td>
         |        <center>
@@ -599,7 +599,7 @@ def chop(prefix: Path | None, filename: str) -> str:
 
 def to_css_class(text: str) -> str:
     """Convert text to a valid CSS class name."""
-    return text.lower().replace(" ", "_").replace("'", "").replace("&", "_")
+    return re.sub(r"[^a-z0-9_]", "_", text.lower())
 
 
 def escape(text: str) -> str:
