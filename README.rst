@@ -38,7 +38,8 @@ Some commonly used options:
 
 - ``--output <path>`` — where to put the analyzer reports.
 - ``--status-bugs`` — exit with a non-zero status if potential bugs were
-  found; useful in CI.
+  found; useful in CI. It exits with status 2 if the analyzer
+  (``--use-analyzer`` or ``clang`` on the PATH) cannot be run.
 - ``--exclude <directory>`` — skip files in the given directory (e.g.
   third-party code); can be repeated.
 - ``--plist``, ``--plist-html`` — emit machine-readable plist output

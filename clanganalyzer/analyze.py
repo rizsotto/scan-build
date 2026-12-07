@@ -80,6 +80,13 @@ def analyze_build() -> int:
     """Entry point for clanganalyzer command."""
 
     args = parse_args()
+    # fail early when the analyzer can't run, otherwise every entry would
+    # fail silently and the run would look clean
+    try:
+        get_version(args.clang)
+    except (OSError, subprocess.CalledProcessError):
+        logger.error('cannot run the analyzer "%s". Check the --use-analyzer option or the PATH.', args.clang)
+        return 2  # same as argparse uses for invalid arguments
     # will re-assign the report directory as new output
     with report_directory(args.output, args.keep_empty) as args.output:
         # run the analyzer against a compilation db

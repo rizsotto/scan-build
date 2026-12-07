@@ -29,7 +29,7 @@ def get_version(clang: str) -> str:
 
     output = run_command([clang, "-v"])
     # the relevant version info is in the first line
-    return output[0]
+    return output[0] if output else ""
 
 
 def get_arguments(command: list[str], cwd: str) -> list[str]:

@@ -354,3 +354,49 @@ class ReportDirectoryTest(unittest.TestCase):
         ):
             self.assertLess(report_dir1, report_dir2)
             self.assertLess(report_dir2, report_dir3)
+
+
+class AnalyzerAvailabilityTest(unittest.TestCase):
+    def run_entry_point(self, clang):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cdb = os.path.join(tmp_dir, "compile_commands.json")
+            with open(cdb, "w") as handle:
+                handle.write("[]")
+            out = os.path.join(tmp_dir, "out")
+            argv = ["analyze-build", "-o", out, "--status-bugs", "--cdb", cdb, "--use-analyzer", clang]
+            with mock.patch("sys.argv", argv), self.assertLogs(level="ERROR") as logs:
+                status = sut.analyze_build()
+            self.assertFalse(os.path.exists(out))
+            return status, "\n".join(logs.output)
+
+    def test_missing_analyzer_fails(self):
+        status, output = self.run_entry_point("/nonexistent/clang")
+        self.assertEqual(2, status)
+        self.assertIn("/nonexistent/clang", output)
+
+    def test_not_executable_analyzer_fails(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            fake = os.path.join(tmp_dir, "clang")
+            with open(fake, "w") as handle:
+                handle.write("#!/bin/sh\n")
+            os.chmod(fake, 0o644)
+            status, _ = self.run_entry_point(fake)
+        self.assertEqual(2, status)
+
+
+class SilentAnalyzerTest(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "needs a shebang script")
+    def test_analyzer_without_output_passes_startup_check(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            fake = os.path.join(tmp_dir, "clang")
+            with open(fake, "w") as handle:
+                handle.write("#!/bin/sh\nexit 0\n")
+            os.chmod(fake, 0o755)
+            cdb = os.path.join(tmp_dir, "compile_commands.json")
+            with open(cdb, "w") as handle:
+                handle.write("[]")
+            argv = ["analyze-build", "-o", os.path.join(tmp_dir, "out"), "--cdb", cdb, "--use-analyzer", fake]
+            with mock.patch("sys.argv", argv):
+                status = sut.analyze_build()
+        self.assertNotEqual(2, status)
+
