@@ -322,8 +322,7 @@ def report_failure(opts: dict[str, Any]) -> None:
             handle.write(get_version(opts["clang"]))
         # write the captured output too
         with open(name + ".stderr.txt", "w") as handle:
-            for line in opts["error_output"]:
-                handle.write(line + "\n")
+            handle.writelines(line + "\n" for line in opts["error_output"])
     except (OSError, subprocess.CalledProcessError, ClangCompilationError):
         logger.warning("failed to report failure", exc_info=True)
 
@@ -398,7 +397,7 @@ def language_check(
     if language is None:
         logger.debug("skip analysis, language not known")
         return {}
-    elif language not in accepted:
+    if language not in accepted:
         logger.debug("skip analysis, language not supported")
         return {}
 

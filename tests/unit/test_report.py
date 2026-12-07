@@ -21,6 +21,7 @@ def run_bug_parse(content):
             handle.writelines(lines)
         for bug in sut.BugParser.parse_bug_html(file_name):
             return bug
+    return None
 
 
 class ParseFileTest(unittest.TestCase):

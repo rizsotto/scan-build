@@ -10,7 +10,7 @@ from typing import Any
 
 from clanganalyzer import shell_split
 
-__all__ = ["classify_source", "Compilation", "CompilationDatabase"]
+__all__ = ["Compilation", "CompilationDatabase", "classify_source"]
 
 
 @dataclass(frozen=True)
@@ -77,10 +77,8 @@ class Compilation:
 
         # Determine compiler type from executable name
         executable = os.path.basename(arguments[0])
-        if any(pattern in executable for pattern in ["c++", "cxx", "g++", "clang++"]):
-            compiler_type = "c++"
-        else:
-            compiler_type = "c"
+        is_cxx = any(pattern in executable for pattern in ["c++", "cxx", "g++", "clang++"])
+        compiler_type = "c++" if is_cxx else "c"
 
         # Return all arguments except the compiler executable as flags
         # The analyzer will reconstruct the command as needed
@@ -127,14 +125,11 @@ def _commonprefix(files: Iterator[str]) -> Path | None:
     :return: the longest path prefix that is a prefix of all files, or None if no common prefix."""
     result = None
     for current in files:
-        if result is not None:
-            result = os.path.commonprefix([result, current])
-        else:
-            result = current
+        result = os.path.commonprefix([result, current]) if result is not None else current  # noqa: RUF071  # behavior kept as is
 
     if result is None or result == "":
         return None
-    elif not os.path.isdir(result):
+    if not os.path.isdir(result):
         return Path(os.path.dirname(result))
     return Path(os.path.abspath(result))
 

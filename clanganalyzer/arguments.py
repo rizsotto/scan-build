@@ -280,9 +280,9 @@ def print_active_checkers(checkers: dict[str, tuple[str, bool]]) -> None:
 def print_checkers(checkers: dict[str, tuple[str, bool]]) -> None:
     """Print verbose checker help to stdout."""
 
-    print("")
+    print()
     print("available checkers:")
-    print("")
+    print()
     for name in sorted(checkers.keys()):
         description, active = checkers[name]
         prefix = "+" if active else " "
@@ -291,6 +291,6 @@ def print_checkers(checkers: dict[str, tuple[str, bool]]) -> None:
             print(" " * 35 + description)
         else:
             print(f" {prefix} {name: <30}  {description}")
-    print("")
+    print()
     print('NOTE: "+" indicates that an analysis is enabled by default.')
-    print("")
+    print()

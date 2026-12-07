@@ -14,10 +14,8 @@ from clanganalyzer import run_command, shell_split
 class ClangCompilationError(Exception):
     """Raised when Clang compilation fails."""
 
-    pass
 
-
-__all__ = ["get_version", "get_arguments", "get_checkers", "ClangCompilationError"]
+__all__ = ["ClangCompilationError", "get_arguments", "get_checkers", "get_version"]
 
 # regex for activated checker
 ACTIVE_CHECKER_PATTERN = re.compile(r"^-analyzer-checker=(.*)$")
@@ -77,7 +75,7 @@ def get_active_checkers(clang: str, plugins: list[str]) -> frozenset[str]:
         """Returns a list of active checkers for the given language."""
 
         load_args = [arg for plugin in plugins for arg in ["-Xclang", "-load", "-Xclang", plugin]]
-        cmd = [clang, "--analyze"] + load_args + ["-x", language, "-"]
+        cmd = [clang, "--analyze", *load_args, "-x", language, "-"]
         return [
             candidate.group(1)
             for candidate in (ACTIVE_CHECKER_PATTERN.match(arg) for arg in get_arguments(cmd, "."))
@@ -151,7 +149,7 @@ def get_checkers(clang: str, plugins: list[str]) -> dict[str, tuple[str, bool]]:
     {<checker name>: (<checker description>, <is active by default>)}"""
 
     load = [elem for plugin in plugins for elem in ["-load", plugin]]
-    cmd = [clang, "-cc1"] + load + ["-analyzer-checker-help"]
+    cmd = [clang, "-cc1", *load, "-analyzer-checker-help"]
 
     lines = run_command(cmd)
 

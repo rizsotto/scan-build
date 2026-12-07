@@ -135,7 +135,7 @@ class AnalyzerConfigTest(unittest.TestCase):
         flags = config.get_ignored_flags()
 
         # All values should be non-negative integers
-        for _flag, count in flags.items():
+        for count in flags.values():
             self.assertIsInstance(count, int)
             self.assertGreaterEqual(count, 0)
             self.assertLessEqual(count, 10)  # Sanity check - no flag should skip more than 10 args

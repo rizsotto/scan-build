@@ -11,7 +11,7 @@ from unittest import mock
 import clanganalyzer.analyze as sut
 from clanganalyzer.clang import ClangCompilationError
 
-IS_WINDOWS = os.getenv("windows")
+IS_WINDOWS = os.getenv("WINDOWS")
 
 
 class Spy:
@@ -216,7 +216,7 @@ class ReportFailureTest(unittest.TestCase):
             info_file = pp_file + ".info.txt"
             self.assertTrue(os.path.exists(info_file))
             with open(info_file) as info_handler:
-                lines = [line.strip() for line in info_handler.readlines() if line.strip()]
+                lines = [line.strip() for line in info_handler if line.strip()]
                 self.assertEqual("Other Error", lines[1])
                 self.assertEqual(uname_msg, lines[3])
             # error file generated and content dumped
@@ -304,12 +304,12 @@ class AnalyzerTest(unittest.TestCase):
 
 
 @sut.require([])
-def method_without_expecteds(opts):
+def method_without_expecteds(_opts):
     return 0
 
 
 @sut.require(["this", "that"])
-def method_with_expecteds(opts):
+def method_with_expecteds(_opts):
     return 0
 
 
@@ -318,7 +318,7 @@ class AnalyzerTestException(Exception):
 
 
 @sut.require([])
-def method_exception_from_inside(opts):
+def method_exception_from_inside(_opts):
     raise AnalyzerTestException("here is one")
 
 

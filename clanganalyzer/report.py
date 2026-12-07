@@ -5,6 +5,7 @@ The input for this step is the output directory, where individual reports
 could be found. It parses those reports and generates 'index.html'."""
 
 import argparse
+import contextlib
 import datetime
 import getpass
 import glob
@@ -69,7 +70,7 @@ def document(args: argparse.Namespace) -> int:
 def assemble_cover(args: argparse.Namespace, prefix: Path | None, fragments: list[Path]) -> None:
     """Put together the fragments into a final report."""
 
-    title = args.html_title if args.html_title else (prefix.name if prefix else "analyzer") + " - analyzer results"
+    title = args.html_title or (prefix.name if prefix else "analyzer") + " - analyzer results"
     # none of these values are under our control, escape them all
     html_title = escape(title)
     working_dir = escape(str(prefix))
@@ -581,7 +582,7 @@ def safe_readlines(filename: str) -> Iterator[str]:
     """Read and return an iterator of lines from file."""
 
     with open(filename, mode="rb") as handler:
-        for line in handler.readlines():
+        for line in handler:
             # this is a workaround to fix windows read '\r\n' as new lines.
             yield line.decode(errors="ignore").rstrip()
 
@@ -590,10 +591,8 @@ def chop(prefix: Path | None, filename: str) -> str:
     """Create 'filename' from '/prefix/filename'"""
     result: str = filename
     if prefix:
-        try:
+        with contextlib.suppress(ValueError):
             result = str(os.path.relpath(filename, str(prefix)))
-        except ValueError:
-            pass
     return result
 
 
@@ -622,9 +621,6 @@ def reindent(text: str, indent: int) -> str:
 def comment(name: str, opts: dict[str, str] | None = None) -> str:
     """Utility function to format meta information as comment."""
 
-    if opts:
-        attributes = "".join(f' {key}="{value}"' for key, value in opts.items())
-    else:
-        attributes = ""
+    attributes = "".join(f' {key}="{value}"' for key, value in opts.items()) if opts else ""
 
     return f"<!-- {name}{attributes} -->{os.linesep}"
