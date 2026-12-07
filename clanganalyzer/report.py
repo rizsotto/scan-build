@@ -213,17 +213,18 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         |      <td class="Q">Line</td>
         |      <td class="Q">Path Length</td>
         |      <td class="sorttable_nosort"></td>
+        |      <!-- REPORTBUGCOL -->
         |    </tr>
         |  </thead>
         |  <tbody>""",
             indent,
         )
     )
-    _ = handle.write(comment("REPORTBUGCOL"))
     formatter = BugFormatter(prefix, output_dir)
     for bug in bugs:
         current = formatter.format(bug)
         href = quote(chop(output_dir, bug.report))
+        marker = comment("REPORTBUG", {"id": current.report}).rstrip()
         _ = handle.write(
             reindent(
                 f"""
@@ -235,11 +236,11 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         |      <td class="Q">{current.line}</td>
         |      <td class="Q">{current.path_length}</td>
         |      <td><a href="{href}#EndPath">View Report</a></td>
+        |      {marker}
         |    </tr>""",
                 indent,
             )
         )
-        _ = handle.write(comment("REPORTBUG", {"id": current.report}))
     _ = handle.write(
         reindent(
             """

@@ -450,6 +450,13 @@ class RefactoredMethodsTest(unittest.TestCase):
         scan_view = re.compile('<!-- REPORTBUG id="report-(.*)\\.html" -->')
         self.assertEqual(scan_view.findall(content), ["1a2b3c", "4d5e6f"])
 
+        # scan-view adds two cells to the header and to each row
+        content = content.replace("<!-- REPORTBUGCOL -->", "<td></td><td></td>")
+        content = scan_view.sub("<td>Report Bug</td><td>Open File</td>", content)
+        rows = re.findall(r"<tr[^>]*>(.*?)</tr>", content, re.DOTALL)
+        self.assertEqual(len(rows), 3)
+        self.assertEqual({row.count("<td") for row in rows}, {9})
+
     def test_write_bug_report_empty_data(self):
         """Test _write_bug_report with empty bug list."""
         import io
