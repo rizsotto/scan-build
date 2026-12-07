@@ -697,4 +697,9 @@ class AssembleCoverTest(unittest.TestCase):
 class ReindentTest(unittest.TestCase):
     def test_pipes_in_values_are_kept(self):
         text = "   |<td>operator|</td>\n   |<td>operator||</td>\n"
-        self.assertEqual(sut.reindent(text, 2), f"  <td>operator|</td>{os.linesep}  <td>operator||</td>{os.linesep}")
+        self.assertEqual(sut.reindent(text, 2), "  <td>operator|</td>\n  <td>operator||</td>\n")
+
+    def test_line_endings_are_plain_newlines(self):
+        with mock.patch.object(os, "linesep", "\r\n"):
+            self.assertEqual(sut.reindent("   |<p>\n   |</p>", 0), "<p>\n</p>\n")
+            self.assertEqual(sut.comment("x", {"a": "b"}), '<!-- x a="b" -->\n')

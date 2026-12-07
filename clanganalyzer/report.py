@@ -615,7 +615,7 @@ def reindent(text: str, indent: int) -> str:
     result: str = ""
     for line in text.splitlines():
         if line.strip():
-            result += (" " * indent) + line.split("|", 1)[1] + os.linesep
+            result += (" " * indent) + line.split("|", 1)[1] + "\n"
     return result
 
 
@@ -624,4 +624,4 @@ def comment(name: str, opts: dict[str, str] | None = None) -> str:
 
     attributes = "".join(f' {key}="{value}"' for key, value in opts.items()) if opts else ""
 
-    return f"<!-- {name}{attributes} -->{os.linesep}"
+    return f"<!-- {name}{attributes} -->\n"
