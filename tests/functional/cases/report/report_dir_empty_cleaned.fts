@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
 # REQUIRES: shell
-# RUN: bash %s %T/output_dir_clean_when_empty
-# RUN: cd %T/output_dir_clean_when_empty; %{analyze-build} --output . --cdb input.json | bash %s check
-# RUN: cd %T/output_dir_clean_when_empty; %{analyze-build} --output . --status-bugs --cdb input.json | bash %s check
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} --output . --cdb input.json | bash %s check
+# RUN: cd %t; %{analyze-build} --output . --status-bugs --cdb input.json | bash %s check
 
 set -o errexit
 set -o nounset

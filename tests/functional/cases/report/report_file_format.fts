@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 
 # REQUIRES: shell
-# RUN: bash %s %T/report_file_format
-# RUN: cd %T/report_file_format; %{analyze-build} --output . --keep-empty --cdb input.json | ./check_html.sh
-# RUN: cd %T/report_file_format; %{analyze-build} --output . --keep-empty --plist --cdb input.json | ./check_plist.sh
-# RUN: cd %T/report_file_format; %{analyze-build} --output . --keep-empty --plist-html --cdb input.json | ./check_html.sh
-# RUN: cd %T/report_file_format; %{analyze-build} --output . --keep-empty --plist-html --cdb input.json | ./check_plist.sh
-# RUN: cd %T/report_file_format; %{analyze-build} --output . --keep-empty --plist-multi-file --cdb input.json | ./check_plist.sh
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} --output . --keep-empty --cdb input.json | ./check_html.sh
+# RUN: cd %t; %{analyze-build} --output . --keep-empty --plist --cdb input.json | ./check_plist.sh
+# RUN: cd %t; %{analyze-build} --output . --keep-empty --plist-html --cdb input.json | ./check_html.sh
+# RUN: cd %t; %{analyze-build} --output . --keep-empty --plist-html --cdb input.json | ./check_plist.sh
+# RUN: cd %t; %{analyze-build} --output . --keep-empty --plist-multi-file --cdb input.json | ./check_plist.sh
 
 set -o errexit
 set -o nounset

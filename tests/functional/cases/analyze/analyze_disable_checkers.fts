@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 # REQUIRES: shell
-# RUN: bash %s %T/disable_checkers
-# RUN: cd %T/disable_checkers; %{analyze-build} -o . --status-bugs --disable-checker core.NullDereference --cdb input.json
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} -o . --status-bugs --disable-checker core.NullDereference --cdb input.json
 
 set -o errexit
 set -o nounset

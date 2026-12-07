@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 # REQUIRES: shell
-# RUN: bash %s %T/exclude_files
-# RUN: cd %T/exclude_files; %{analyze-build} -o . --exclude src/ignore --cdb input.json | ./check.sh
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} -o . --exclude src/ignore --cdb input.json | ./check.sh
 
 set -o errexit
 set -o nounset

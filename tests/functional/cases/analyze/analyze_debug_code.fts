@@ -2,8 +2,9 @@
 
 # REQUIRES: shell
 # XFAIL: *
-# RUN: bash %s %T/debug_code
-# RUN: cd %T/debug_code; %{analyze-build} -o . --status-bugs --force-analyze-debug-code --cdb input.json
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} -o . --status-bugs --force-analyze-debug-code --cdb input.json
 
 set -o errexit
 set -o nounset
