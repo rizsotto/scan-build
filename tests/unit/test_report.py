@@ -45,6 +45,38 @@ class ParseFileTest(unittest.TestCase):
         self.assertEqual(result.line, 5)
         self.assertEqual(result.type, "Division by zero")
         self.assertEqual(result.file, "xx")
+        self.assertEqual(result.description, "Division by zero")
+
+    def test_parse_bug_description_is_kept_raw(self):
+        content = [
+            "<!-- BUGDESC The left operand of '<' is a garbage value -->",
+            "<!-- BUGTYPE Result of operation is garbage or undefined -->",
+            "<!-- BUGMETAEND -->",
+            "<!-- BUGDESC not this one -->",
+        ]
+        result = run_bug_parse(content)
+        self.assertEqual(result.description, "The left operand of '<' is a garbage value")
+
+    def test_parse_bug_plist_description(self):
+        import plistlib
+
+        content = {
+            "files": ["/src/x.c"],
+            "diagnostics": [
+                {
+                    "description": "The left operand of '<' is a garbage value",
+                    "category": "Logic error",
+                    "type": "Result of operation is garbage or undefined",
+                    "location": {"line": 2, "col": 32, "file": 0},
+                }
+            ],
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            file_name = os.path.join(tmpdir, "test.plist")
+            with open(file_name, "wb") as handle:
+                plistlib.dump(content, handle)
+            bugs = list(sut.BugParser.parse_bug_plist(file_name))
+        self.assertEqual([bug.description for bug in bugs], ["The left operand of '<' is a garbage value"])
 
     def test_parse_bug_empty(self):
         content = []
@@ -216,10 +248,13 @@ class BugFormatterTest(unittest.TestCase):
             type="Use after 'free'",
             function="test_function",
             report="/output/dir/report.html",
+            description="The left operand of '<' is a <garbage> & value",
         )
 
         formatter = sut.BugFormatter("/path", "/output/dir")
         formatted = formatter.format(bug)
+
+        self.assertEqual(formatted.description, "The left operand of &apos;&lt;&apos; is a &lt;garbage&gt; &amp; value")
 
         self.assertEqual(formatted.file, os.path.join("to", "source&lt;test&gt;.c"))
         self.assertEqual(formatted.category, "Memory &amp; Security")
@@ -428,6 +463,11 @@ class RefactoredMethodsTest(unittest.TestCase):
         self.assertIn('<a href="report-a%2Bb.c-main-0-1a2b3c%231.html#EndPath">', content)
 
     def test_write_bug_report_marker_matches_scan_view(self):
+        for show_description, cells in [(False, 9), (True, 10)]:
+            with self.subTest(show_description=show_description):
+                self._check_marker_matches_scan_view(show_description, cells)
+
+    def _check_marker_matches_scan_view(self, show_description, cells):
         import io
         import re
 
@@ -444,7 +484,7 @@ class RefactoredMethodsTest(unittest.TestCase):
             for line, name in [(1, "1a2b3c"), (2, "4d5e6f")]
         ]
         output = io.StringIO()
-        sut._write_bug_report(output, None, Path("/fake/output"), bugs)
+        sut._write_bug_report(output, None, Path("/fake/output"), bugs, show_description)
         content = output.getvalue()
 
         # the pattern scan-view (clang/tools/scan-view/share/ScanView.py) uses
@@ -456,13 +496,46 @@ class RefactoredMethodsTest(unittest.TestCase):
         content = scan_view.sub("<td>Report Bug</td><td>Open File</td>", content)
         rows = re.findall(r"<tr[^>]*>(.*?)</tr>", content, re.DOTALL)
         self.assertEqual(len(rows), 3)
-        self.assertEqual({row.count("<td") for row in rows}, {9})
+        self.assertEqual({row.count("<td") for row in rows}, {cells})
+
+    def test_write_bug_report_description_column(self):
+        import io
+
+        bug = sut.Bug(
+            file="src/main.c",
+            line=2,
+            path_length=2,
+            category="Logic error",
+            type="Result of operation is garbage or undefined",
+            function="main",
+            report="/fake/output/report-1a2b3c.html",
+            description="The left operand of '<' is a garbage value",
+        )
+        hidden = io.StringIO()
+        sut._write_bug_report(hidden, None, Path("/fake/output"), [bug])
+        self.assertNotIn("Description", hidden.getvalue())
+        self.assertNotIn("garbage value", hidden.getvalue())
+
+        shown = io.StringIO()
+        sut._write_bug_report(shown, None, Path("/fake/output"), [bug], True)
+        header, body = shown.getvalue().split("</thead>")
+        # same place as in the Perl scan-build: after Path Length, before the link
+        header_cells = [cell.split(">", 1)[1].strip() for cell in header.split("<td")[1:]]
+        self.assertEqual(header_cells[6], "Description</td>")
+        row_cells = body.split("<td")[1:]
+        self.assertEqual(row_cells[6].strip(), ">The left operand of &apos;&lt;&apos; is a garbage value</td>")
+        self.assertIn("View Report", row_cells[7])
 
     def test_write_bug_report_has_file_filter(self):
+        for show_description in (False, True):
+            with self.subTest(show_description=show_description):
+                self._check_file_filter(show_description)
+
+    def _check_file_filter(self, show_description):
         import io
 
         output = io.StringIO()
-        sut._write_bug_report(output, None, Path("/fake/output"), self.mock_bugs)
+        sut._write_bug_report(output, None, Path("/fake/output"), self.mock_bugs, show_description)
         content = output.getvalue()
 
         self.assertIn("<h2>Filter Results by File</h2>", content)

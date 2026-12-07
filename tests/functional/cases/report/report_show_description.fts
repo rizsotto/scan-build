@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+# REQUIRES: shell
+# RUN: rm -rf %t
+# RUN: bash %s %t
+# RUN: cd %t; %{analyze-build} --output shown --show-description --cdb input.json
+# RUN: cd %t; grep -q '<td class="Q">Description</td>' shown/*/index.html
+# RUN: cd %t; grep -q '<td>Dereference of null pointer (loaded from variable &apos;i&apos;)</td>' shown/*/index.html
+# RUN: cd %t; %{analyze-build} --output hidden --cdb input.json
+# RUN: cd %t; ! grep -q 'Description' hidden/*/index.html
+
+set -o errexit
+set -o nounset
+set -o xtrace
+
+# ${root_dir}
+# ├── input.json
+# └── src
+#    └── broken.c
+
+root_dir=$1
+mkdir -p "${root_dir}/src"
+
+cp "${test_input_dir}/div_zero.c" "${root_dir}/src/broken.c"
+
+cat > "${root_dir}/input.json" << EOF
+[
+    {
+        "directory": "${root_dir}",
+        "file": "${root_dir}/src/broken.c",
+        "command": "cc -c -o src/broken.o src/broken.c"
+    }
+]
+EOF

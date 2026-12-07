@@ -154,6 +154,11 @@ def create_parser() -> argparse.ArgumentParser:
         metavar="<title>",
         help="Specify the title used on generated HTML pages. If not specified, a default title will be used.",
     )
+    _ = output.add_argument(
+        "--show-description",
+        action="store_true",
+        help="Display the description of defects in the list.",
+    )
     format_group = output.add_mutually_exclusive_group()
     _ = format_group.add_argument(
         "--plist",

@@ -54,7 +54,7 @@ def document(args: argparse.Namespace) -> int:
         try:
             if bug_counter.total:
                 fragments.append(bug_summary(output_dir, bug_counter))
-                fragments.append(bug_report(output_dir, prefix))
+                fragments.append(bug_report(output_dir, prefix, args.show_description))
             if crash_count:
                 fragments.append(crash_report(output_dir, prefix))
             assemble_cover(args, prefix, fragments)
@@ -197,12 +197,15 @@ def bug_summary(output_dir: Path, bug_counter: "BugCounter") -> Path:
     return name
 
 
-def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bugs: Iterable["Bug"]) -> None:
+def _write_bug_report(
+    handle: TextIO, prefix: Path | None, output_dir: Path, bugs: Iterable["Bug"], show_description: bool = False
+) -> None:
     """Write bug report HTML table to a file-like object."""
     indent = 4
+    description_header = '\n        |      <td class="Q">Description</td>' if show_description else ""
     _ = handle.write(
         reindent(
-            """
+            f"""
         |<h2>Filter Results by File</h2>
         |<input type="text" id="file_input" oninput="FilterByFile(this);"
         |       placeholder="Enter a path or filename"
@@ -219,7 +222,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         |      <td>File</td>
         |      <td>Function/Method</td>
         |      <td class="Q">Line</td>
-        |      <td class="Q">Path Length</td>
+        |      <td class="Q">Path Length</td>{description_header}
         |      <td class="sorttable_nosort"></td>
         |      <!-- REPORTBUGCOL -->
         |    </tr>
@@ -233,6 +236,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         current = formatter.format(bug)
         href = quote(chop(output_dir, bug.report))
         marker = comment("REPORTBUG", {"id": current.report}).rstrip()
+        description = f"\n        |      <td>{current.description}</td>" if show_description else ""
         _ = handle.write(
             reindent(
                 f"""
@@ -242,7 +246,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         |      <td>{current.file}</td>
         |      <td class="DESC">{current.function}</td>
         |      <td class="Q">{current.line}</td>
-        |      <td class="Q">{current.path_length}</td>
+        |      <td class="Q">{current.path_length}</td>{description}
         |      <td><a href="{href}#EndPath">View Report</a></td>
         |      {marker}
         |    </tr>""",
@@ -260,13 +264,13 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
     _ = handle.write(comment("REPORTBUGEND"))
 
 
-def bug_report(output_dir: Path, prefix: Path | None) -> Path:
+def bug_report(output_dir: Path, prefix: Path | None, show_description: bool = False) -> Path:
     """Creates a fragment from the analyzer reports."""
 
     name = output_dir / "bugs.html.fragment"
     bugs = BugParser.read_bugs(output_dir, True)
     with open(name, "w", encoding="utf-8") as handle:
-        _write_bug_report(handle, prefix, output_dir, bugs)
+        _write_bug_report(handle, prefix, output_dir, bugs, show_description)
     return name
 
 
@@ -401,6 +405,7 @@ class Bug:
     function: str
     report: str
     type_class: str = ""
+    description: str = ""
 
     def __eq__(self, o: object) -> bool:
         return (
@@ -429,6 +434,7 @@ class BugParser:
             type=attributes.get("bug_type", ""),
             function=attributes.get("bug_function", "n/a"),
             report=report,
+            description=attributes.get("bug_description", ""),
         )
 
     @staticmethod
@@ -448,6 +454,7 @@ class BugParser:
                     {
                         "bug_type": bug["type"],
                         "bug_category": bug["category"],
+                        "bug_description": bug.get("description", ""),
                         "bug_line": bug["location"]["line"],
                         "bug_path_length": bug["location"]["col"],
                         "bug_file": files[int(bug["location"]["file"])],
@@ -459,6 +466,7 @@ class BugParser:
         """Parse out the bug information from HTML output."""
 
         patterns = [
+            re.compile(r"<!-- BUGDESC (?P<bug_description>.*) -->$"),
             re.compile(r"<!-- BUGTYPE (?P<bug_type>.*) -->$"),
             re.compile(r"<!-- BUGFILE (?P<bug_file>.*) -->$"),
             re.compile(r"<!-- BUGPATHLENGTH (?P<bug_path_length>.*) -->$"),
@@ -534,6 +542,7 @@ class BugFormatter:
             function=escape(bug.function),
             report=escape(chop(self.output_dir, bug.report)),
             type_class=type_class,
+            description=escape(bug.description),
         )
 
 
