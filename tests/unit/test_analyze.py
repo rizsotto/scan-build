@@ -247,6 +247,32 @@ class ReportFailureTest(unittest.TestCase):
                 # each captured output line shall be a line in the file
                 self.assertEqual([line + "\n" for line in error_lines], error_handle.readlines())
 
+    def test_report_failure_when_failures_dir_created_concurrently(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            filename = os.path.join(tmp_dir, "test.c")
+            with open(filename, "w") as handle:
+                handle.write("int main() { return 0")
+            opts = {
+                "clang": "clang",
+                "directory": tmp_dir,
+                "flags": [],
+                "source": filename,
+                "output_dir": tmp_dir,
+                "language": "c",
+                "error_output": [],
+                "exit_code": 13,
+            }
+            makedirs = os.makedirs
+
+            def racing_makedirs(name, *args, **kwargs):
+                # another worker creates the directory just before this one
+                os.mkdir(name)
+                return makedirs(name, *args, **kwargs)
+
+            with mock.patch.object(sut.os, "makedirs", side_effect=racing_makedirs):
+                sut.report_failure(opts)
+            self.assertEqual(1, len(glob.glob(os.path.join(tmp_dir, "failures", "*.i"))))
+
 
 class AnalyzerTest(unittest.TestCase):
     def test_nodebug_macros_appended(self):

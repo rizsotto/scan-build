@@ -301,8 +301,8 @@ def report_failure(opts: dict[str, Any]) -> None:
         """Creates failures directory if not exits."""
 
         failures_dir = os.path.join(opts["output_dir"], "failures")
-        if not os.path.isdir(failures_dir):
-            os.makedirs(failures_dir)
+        # parallel workers may create it at the same time
+        os.makedirs(failures_dir, exist_ok=True)
         return failures_dir
 
     # Classify error type: when Clang terminated by a signal it's a 'Crash'.
