@@ -239,7 +239,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
                 indent,
             )
         )
-        _ = handle.write(comment("REPORTBUG", vars(current)))
+        _ = handle.write(comment("REPORTBUG", {"id": current.report}))
     _ = handle.write(
         reindent(
             """

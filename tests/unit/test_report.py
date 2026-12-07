@@ -426,6 +426,30 @@ class RefactoredMethodsTest(unittest.TestCase):
 
         self.assertIn('<a href="report-a%2Bb.c-main-0-1a2b3c%231.html#EndPath">', content)
 
+    def test_write_bug_report_marker_matches_scan_view(self):
+        import io
+        import re
+
+        bugs = [
+            sut.Bug(
+                file="src/main.c",
+                line=line,
+                path_length=1,
+                category="Logic error",
+                type="Division by zero",
+                function="main",
+                report=f"/fake/output/report-{name}.html",
+            )
+            for line, name in [(1, "1a2b3c"), (2, "4d5e6f")]
+        ]
+        output = io.StringIO()
+        sut._write_bug_report(output, None, Path("/fake/output"), bugs)
+        content = output.getvalue()
+
+        # the pattern scan-view (clang/tools/scan-view/share/ScanView.py) uses
+        scan_view = re.compile('<!-- REPORTBUG id="report-(.*)\\.html" -->')
+        self.assertEqual(scan_view.findall(content), ["1a2b3c", "4d5e6f"])
+
     def test_write_bug_report_empty_data(self):
         """Test _write_bug_report with empty bug list."""
         import io
