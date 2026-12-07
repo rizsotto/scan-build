@@ -126,6 +126,10 @@ all targeted platforms (including Windows, which was the original reason
 for the Python implementation), so this package focuses solely on running
 the analyzer.
 
+Release notes are on `GitHub Releases`_.
+
+.. _GitHub Releases: https://github.com/rizsotto/scan-build/releases
+
 
 License
 -------

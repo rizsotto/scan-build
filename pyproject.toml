@@ -67,7 +67,6 @@ include = [
     "/tests",
     "/README.rst",
     "/LICENSE.txt",
-    "/CHANGES.txt",
     "/pyproject.toml",
 ]
 
