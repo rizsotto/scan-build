@@ -461,7 +461,7 @@ def target_check(
     return continuation(opts)
 
 
-@require(["flags"])
+@require(["flags", "source", "directory"])
 def classify_parameters(
     opts: dict[str, Any], continuation: Callable[[dict[str, Any]], dict[str, Any]] = target_check
 ) -> dict[str, Any]:
@@ -480,6 +480,10 @@ def classify_parameters(
     # truncated flag list would escape the pool worker and be mistaken for
     # normal end of iteration by imap_unordered in the parent process,
     # silently dropping the remaining results.
+    # the analyzer adds the source file itself, drop it from the flags.
+    # an earlier match can be the argument of a flag, like -include.
+    source = os.path.normcase(opts["source"])
+    source_index = None
     args = iter(opts["flags"])
     for arg in args:
         # take arch flags into a separate basket
@@ -490,6 +494,9 @@ def classify_parameters(
         # take language
         elif arg == "-x":
             result["language"] = next(args, None)
+        # dependency file flags with joined argument (e.g. -MFfile.d)
+        elif re.match(r"^-M[FTQJ].+", arg):
+            pass
         # ignore some flags
         elif arg in get_ignored_flags():
             count = get_ignored_flags()[arg]
@@ -501,7 +508,11 @@ def classify_parameters(
             pass
         # and consider everything else as compilation flag.
         else:
+            if not arg.startswith("-") and os.path.normcase(os.path.normpath(os.path.join(opts["directory"], arg))) == source:
+                source_index = len(result["flags"])
             result["flags"].append(arg)
+    if source_index is not None:
+        del result["flags"][source_index]
 
     opts.update(result)
     return continuation(opts)

@@ -42,6 +42,20 @@ class AnalyzerConfig:
                     "-c": 0,  # compile option will be overwritten
                     "-fsyntax-only": 0,  # static analyzer option will be overwritten
                     "-o": 1,  # will set up own output file
+                    "-E": 0,  # preprocess only, conflicts with --analyze
+                    "-S": 0,  # assemble only, conflicts with --analyze
+                    # Dependency file flags (would rewrite the build's .d files)
+                    "-M": 0,
+                    "-MM": 0,
+                    "-MD": 0,
+                    "-MMD": 0,
+                    "-MG": 0,
+                    "-MP": 0,
+                    "-MV": 0,
+                    "-MF": 1,
+                    "-MT": 1,
+                    "-MQ": 1,
+                    "-MJ": 1,  # compilation database fragment
                     # Debug and temporary file flags
                     "-g": 0,
                     "-save-temps": 0,

@@ -28,7 +28,7 @@ class FilteringFlagsTest(unittest.TestCase):
     @staticmethod
     def classify_parameters(flags):
         spy = Spy()
-        opts = {"flags": flags}
+        opts = {"flags": flags, "source": "/project/src/c.c", "directory": "/project"}
         sut.classify_parameters(opts, spy.call)
         return spy.arg
 
@@ -111,6 +111,27 @@ class FilteringFlagsTest(unittest.TestCase):
         self.assertFlagsFiltered(["-save-temps"])
         self.assertFlagsFiltered(["-init", "my_init"])
         self.assertFlagsFiltered(["-sectorder", "a", "b", "c"])
+
+    def test_dependency_file_flags_filtered(self):
+        # these would make the analyzer rewrite the build's dependency files
+        self.assertFlagsFiltered(["-MD", "-MF", "src/c.d"])
+        self.assertFlagsFiltered(["-MMD", "-MP", "-MT", "c.o", "-MQ", "$(OBJ)"])
+        self.assertFlagsFiltered(["-M", "-MM", "-MG", "-MV"])
+        self.assertFlagsFiltered(["-MJ", "c.json"])
+        self.assertFlagsFiltered(["-MFsrc/c.d", "-MTc.o", "-MQc.o", "-MJc.json"])
+        self.assertFlagsFiltered(["-E"])
+        self.assertFlagsFiltered(["-S"])
+
+    def test_source_file_filtered(self):
+        # the analyzer adds the source file itself
+        self.assertFlagsChanged(["-I."], ["-I.", "src/c.c"])
+        self.assertFlagsChanged(["-I."], ["-I.", "./src/../src/c.c"])
+        self.assertFlagsChanged(["-I."], ["-I.", "/project/src/c.c"])
+        self.assertFlagsUnchanged(["-I.", "src/other.c"])
+
+    def test_source_file_as_flag_argument_kept(self):
+        self.assertFlagsChanged(["-include", "src/c.c"], ["-include", "src/c.c", "-c", "src/c.c"])
+        self.assertFlagsFiltered(["-MF", "src/c.c", "-o", "src/c.c"])
 
     def test_truncated_flag_list_does_not_raise(self):
         # a flag expecting an argument at the end of the list shall not
