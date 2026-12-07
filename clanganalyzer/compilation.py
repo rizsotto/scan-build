@@ -33,13 +33,16 @@ class CompilationEntry:
         directory = entry["directory"]
         file = entry["file"]
 
-        # Handle both "command" (string) and "arguments" (list) formats
-        if "command" in entry:
-            arguments = shell_split(entry["command"])
-        else:
+        # Handle both "arguments" (list) and "command" (string) formats,
+        # prefer "arguments" as the specification says
+        if "arguments" in entry:
             arguments = entry["arguments"]
             if not isinstance(arguments, list):
                 arguments = [arguments]
+        elif os.name == "nt":
+            arguments = _split_windows(entry["command"])
+        else:
+            arguments = shell_split(entry["command"])
 
         return cls(directory=directory, file=file, arguments=arguments)
 
@@ -131,6 +134,57 @@ def _commonprefix(files: Iterable[str]) -> Path | None:
     except ValueError:
         # mix of absolute and relative paths, or different drives
         return None
+
+
+def _split_windows(string: str) -> list[str]:
+    """Split a command string into arguments by the Windows rules.
+
+    Follows CommandLineToArgvW, as clang does on Windows: backslashes are
+    literal unless followed by a quote, 2n backslashes and a quote give n
+    backslashes and the quote toggles quoting, 2n+1 backslashes and a quote
+    give n backslashes and a literal quote. Two quotes inside quotes give a
+    literal quote."""
+    result: list[str] = []
+    current: list[str] = []
+    in_token = False
+    quoted = False
+    index = 0
+    while index < len(string):
+        char = string[index]
+        if char in " \t\r\n" and not quoted:
+            if in_token:
+                result.append("".join(current))
+                current = []
+                in_token = False
+            index += 1
+            continue
+        in_token = True
+        if char == "\\":
+            end = index
+            while end < len(string) and string[end] == "\\":
+                end += 1
+            count = end - index
+            if end < len(string) and string[end] == '"':
+                current.append("\\" * (count // 2))
+                if count % 2:
+                    current.append('"')
+                    end += 1
+            else:
+                current.append("\\" * count)
+            index = end
+        elif char == '"':
+            if quoted and string[index + 1 : index + 2] == '"':
+                current.append('"')
+                index += 1
+            else:
+                quoted = not quoted
+            index += 1
+        else:
+            current.append(char)
+            index += 1
+    if in_token:
+        result.append("".join(current))
+    return result
 
 
 def classify_source(filename: str, c_compiler: bool = True) -> str | None:

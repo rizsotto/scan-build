@@ -51,6 +51,63 @@ class CompilationEntryTest(unittest.TestCase):
         self.assertEqual(entry.file, "src/test.c")
         self.assertEqual(entry.arguments, ["gcc", "-DVERSION=1.0.0", "-c", "src/test.c"])
 
+    def test_from_db_entry_prefers_arguments(self):
+        """The 'arguments' field wins over 'command' when both are present."""
+        entry_data = {
+            "directory": "/home/user/project",
+            "file": "src/main.c",
+            "arguments": ["gcc", "-c", "-DFROM_ARGUMENTS", "src/main.c"],
+            "command": "gcc -c -DFROM_COMMAND src/main.c",
+        }
+
+        entry = sut.CompilationEntry.from_db_entry(entry_data)
+
+        self.assertEqual(entry.arguments, ["gcc", "-c", "-DFROM_ARGUMENTS", "src/main.c"])
+
+    def test_from_db_entry_with_command_on_windows(self):
+        """Test parsing compilation database entry with Windows paths in command."""
+        entry_data = {
+            "directory": "C:\\src",
+            "file": "C:\\src\\a.c",
+            "command": "C:\\LLVM\\bin\\clang.exe -IC:\\src\\inc -c C:\\src\\a.c",
+        }
+
+        with mock.patch.object(sut.os, "name", "nt"):
+            entry = sut.CompilationEntry.from_db_entry(entry_data)
+
+        self.assertEqual(entry.arguments, ["C:\\LLVM\\bin\\clang.exe", "-IC:\\src\\inc", "-c", "C:\\src\\a.c"])
+
+
+class SplitWindowsTest(unittest.TestCase):
+    def test_simple(self):
+        self.assertEqual([], sut._split_windows(""))
+        self.assertEqual(["clang", "-c", "a.c"], sut._split_windows("  clang  -c\ta.c  "))
+
+    def test_backslashes_are_literal(self):
+        self.assertEqual(
+            ["C:\\LLVM\\clang.exe", "-IC:\\src\\inc", "C:\\src\\\\a.c", "C:\\dir\\"],
+            sut._split_windows("C:\\LLVM\\clang.exe -IC:\\src\\inc C:\\src\\\\a.c C:\\dir\\"),
+        )
+
+    def test_quotes(self):
+        self.assertEqual(
+            ["C:\\Program Files\\clang.exe", "-c", "C:\\my src\\a.c", "-DX=a b", ""],
+            sut._split_windows(r'"C:\Program Files\clang.exe" -c "C:\my src\a.c" -DX="a b" ""'),
+        )
+
+    def test_backslashes_before_quote(self):
+        # 2n+1 backslashes and a quote give n backslashes and a literal quote
+        self.assertEqual(["clang", '-DX="y"', 'a\\"b'], sut._split_windows(r"clang -DX=\"y\" a\\\"b"))
+        # 2n backslashes and a quote give n backslashes and the quote toggles
+        self.assertEqual(["clang", "-DX=a\\", "b"], sut._split_windows(r'clang "-DX=a\\" b'))
+
+    def test_double_quote_inside_quotes(self):
+        self.assertEqual(["clang", 'a"b'], sut._split_windows('clang "a""b"'))
+
+    def test_program_name_has_the_same_rules(self):
+        self.assertEqual(['C:\\dir" x'], sut._split_windows('"C:\\dir\\" x'))
+        self.assertEqual(['a"b', "x"], sut._split_windows('"a""b" x'))
+
 
 class CompilationTest(unittest.TestCase):
     def test_c_compilation(self):
