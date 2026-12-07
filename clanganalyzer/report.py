@@ -21,6 +21,7 @@ from collections.abc import Generator, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TextIO
+from urllib.parse import quote
 
 from clanganalyzer.clang import get_version
 from clanganalyzer.compilation import CompilationDatabase
@@ -222,6 +223,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
     formatter = BugFormatter(prefix, output_dir)
     for bug in bugs:
         current = formatter.format(bug)
+        href = quote(chop(output_dir, bug.report))
         _ = handle.write(
             reindent(
                 f"""
@@ -232,7 +234,7 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
         |      <td class="DESC">{current.function}</td>
         |      <td class="Q">{current.line}</td>
         |      <td class="Q">{current.path_length}</td>
-        |      <td><a href="{current.report}#EndPath">View Report</a></td>
+        |      <td><a href="{href}#EndPath">View Report</a></td>
         |    </tr>""",
                 indent,
             )

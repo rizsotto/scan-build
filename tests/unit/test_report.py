@@ -408,6 +408,24 @@ class RefactoredMethodsTest(unittest.TestCase):
         bug_rows = content.count('<tr class="')
         self.assertEqual(bug_rows, 2)  # Two bugs
 
+    def test_write_bug_report_url_encodes_report_link(self):
+        import io
+
+        bug = sut.Bug(
+            file="src/a+b.c",
+            line=1,
+            path_length=1,
+            category="Logic error",
+            type="Division by zero",
+            function="main",
+            report="/fake/dir/report-a+b.c-main-0-1a2b3c#1.html",
+        )
+        output = io.StringIO()
+        sut._write_bug_report(output, None, Path("/fake/dir"), [bug])
+        content = output.getvalue()
+
+        self.assertIn('<a href="report-a%2Bb.c-main-0-1a2b3c%231.html#EndPath">', content)
+
     def test_write_bug_report_empty_data(self):
         """Test _write_bug_report with empty bug list."""
         import io
