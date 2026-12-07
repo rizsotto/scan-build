@@ -45,13 +45,13 @@ analyze-build = "clanganalyzer.analyze:analyze_build"
 
 [dependency-groups]
 test = [
-    "pytest>=8.0",
-    "pytest-cov>=6.0",
-    "lit>=18.0",
+    "pytest>=9.0,<10",
+    "pytest-cov>=7.0,<8",
+    "lit>=23.0,<24",
 ]
 lint = [
-    "ruff>=0.14",
-    "ty>=0.0.69,<0.1",
+    "ruff>=0.17,<0.18",
+    "ty>=1.2,<2",
 ]
 dev = [
     { include-group = "test" },
