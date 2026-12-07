@@ -126,10 +126,6 @@ def analyze_parameters(args: argparse.Namespace) -> dict[str, Any]:
 
         result = []
 
-        if args.store_model:
-            result.append(f"-analyzer-store={args.store_model}")
-        if args.constraints_model:
-            result.append(f"-analyzer-constraints={args.constraints_model}")
         if args.internal_stats:
             result.append("-analyzer-stats")
         if args.analyze_headers:

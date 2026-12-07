@@ -80,6 +80,11 @@ def normalize_args(args: argparse.Namespace) -> None:
     uniq_excludes = {os.path.abspath(entry) for entry in args.excludes}
     args.excludes = list(uniq_excludes)
 
+    if args.store_model:
+        logger.warning("--store is deprecated and ignored; it will be removed in 4.0.")
+    if args.constraints_model:
+        logger.warning("--constraints is deprecated and ignored; it will be removed in 4.0.")
+
     # flatten comma-separated lists for checker options
     if args.enable_checker:
         args.enable_checker = [checker for item in args.enable_checker for checker in item.split(",")]
@@ -222,14 +227,14 @@ def create_parser() -> argparse.ArgumentParser:
         metavar="<model>",
         dest="store_model",
         choices=["region", "basic"],
-        help="Specify the store model used by the analyzer. 'region' specifies a field-sensitive store model. 'basic' which is far less precise but can more quickly analyze code. 'basic' was the default store model for checker-0.221 and earlier.",
+        help="Deprecated and ignored. Will be removed in 4.0.",
     )
     _ = advanced.add_argument(
         "--constraints",
         metavar="<model>",
         dest="constraints_model",
         choices=["range", "basic"],
-        help="Specify the constraint engine used by the analyzer. Specifying 'basic' uses a simpler, less powerful constraint model used by checker-0.160 and earlier.",
+        help="Deprecated and ignored (clang always uses 'range'). Will be removed in 4.0.",
     )
     _ = advanced.add_argument(
         "--analyzer-config",

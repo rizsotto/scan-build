@@ -2,6 +2,7 @@
 
 import glob
 import json
+import logging
 import ntpath
 import os
 import os.path
@@ -531,3 +532,33 @@ class PlistReportDirectoryTest(unittest.TestCase):
             self.assertEqual(1, len(reports))
             self.assertNotIn("scan-view", output)
             self.assertIn(reports[0], output)
+
+
+class DeprecatedOptionsTest(unittest.TestCase):
+    def parse(self, *flags):
+        from clanganalyzer.arguments import create_parser, normalize_args
+
+        args = create_parser().parse_args(list(flags))
+        with self.assertLogs(level="WARNING") as logs:
+            logging.getLogger().warning("sentinel")
+            normalize_args(args)
+        return args, "\n".join(logs.output)
+
+    def test_store_is_ignored_with_warning(self):
+        args, output = self.parse("--store", "region")
+        self.assertNotIn("-analyzer-store=region", sut.analyze_parameters(args)["direct_args"])
+        self.assertIn("--store is deprecated and ignored", output)
+
+    def test_constraints_basic_is_ignored_with_warning(self):
+        args, output = self.parse("--constraints", "basic")
+        self.assertNotIn("-analyzer-constraints=basic", sut.analyze_parameters(args)["direct_args"])
+        self.assertIn("--constraints is deprecated and ignored", output)
+
+    def test_constraints_range_is_ignored_with_warning(self):
+        args, output = self.parse("--constraints", "range")
+        self.assertNotIn("-analyzer-constraints=range", sut.analyze_parameters(args)["direct_args"])
+        self.assertIn("--constraints is deprecated and ignored", output)
+
+    def test_no_warning_without_the_options(self):
+        _, output = self.parse()
+        self.assertNotIn("deprecated", output)
