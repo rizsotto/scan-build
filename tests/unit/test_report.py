@@ -623,7 +623,7 @@ class RefactoredMethodsTest(unittest.TestCase):
         self.assertIn("Logic &amp; Memory", content)
         self.assertIn("Buffer Overflow &gt; 255", content)
         self.assertIn("dangerous&lt;T&gt;", content)
-        self.assertIn("src/test&lt;script&gt;.c", content)
+        self.assertIn(os.path.join("src", "test&lt;script&gt;.c"), content)
         self.assertNotIn("<script>", content)
         self.assertNotIn("<T>", content)
 
