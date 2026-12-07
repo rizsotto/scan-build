@@ -615,7 +615,7 @@ def reindent(text: str, indent: int) -> str:
     result: str = ""
     for line in text.splitlines():
         if line.strip():
-            result += (" " * indent) + line.split("|")[1] + os.linesep
+            result += (" " * indent) + line.split("|", 1)[1] + os.linesep
     return result
 
 

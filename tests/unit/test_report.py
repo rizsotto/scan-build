@@ -692,3 +692,9 @@ class AssembleCoverTest(unittest.TestCase):
         self.assertIn('<meta charset="utf-8">', content)
         self.assertIn("Prüfung 検査", content)
         self.assertIn("ü.c: Größe", content)
+
+
+class ReindentTest(unittest.TestCase):
+    def test_pipes_in_values_are_kept(self):
+        text = "   |<td>operator|</td>\n   |<td>operator||</td>\n"
+        self.assertEqual(sut.reindent(text, 2), f"  <td>operator|</td>{os.linesep}  <td>operator||</td>{os.linesep}")
