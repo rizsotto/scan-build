@@ -134,24 +134,6 @@ The project is licensed under the MIT License.
 See LICENSE.txt for details.
 
 
-Third-party files
------------------
-
-Some files in ``clanganalyzer/resources/`` are not covered by the MIT License
-above.
-
-- ``scanview.css`` and ``selectable.js`` come from the ``scan-build`` tool
-  in LLVM's clang (``selectable.js`` is the JavaScript embedded in its Perl
-  script). They were copied in 2014, when LLVM used the University of
-  Illinois/NCSA Open Source License. LLVM now uses Apache-2.0 with LLVM
-  exceptions.
-  ``selectable.js`` also has the ``FilterByFile`` function, which is
-  written for this project.
-- ``sorttable.js`` is by Stuart Langridge
-  (http://www.kryogenix.org/code/browser/sorttable/). It is
-  licensed under the X11 (MIT style) license.
-
-
 .. _compilation database: https://clang.llvm.org/docs/JSONCompilationDatabase.html
 .. _scan-build: https://pypi.org/project/scan-build/
 .. _Bear: https://github.com/rizsotto/Bear

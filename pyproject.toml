@@ -7,8 +7,8 @@ name = "scan-build"
 version = "3.2.0"
 description = "Run the Clang static analyzer on projects with a compilation database."
 readme = "README.rst"
-license = "MIT"
-license-files = ["LICENSE.txt"]
+license = "MIT AND NCSA"
+license-files = ["LICENSE.txt", "clanganalyzer/resources/*.LICENSE"]
 authors = [
     { name = "László Nagy", email = "rizsotto@gmail.com" }
 ]
