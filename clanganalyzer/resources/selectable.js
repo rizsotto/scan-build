@@ -45,3 +45,12 @@ function ToggleDisplay(CheckButton, ClassName) {
     returnObjById("AllBugsCheck").checked = false;
   }
 }
+
+function FilterByFile(Input) {
+  var Filter = Input.value.toLowerCase();
+  var Rows = returnObjById("reports_table").tBodies[0].rows;
+  for ( var i = 0 ; i < Rows.length; ++i ) {
+    var File = Rows[i].cells[2].textContent.toLowerCase();
+    Rows[i].hidden = (File.indexOf(Filter) == -1);
+  }
+}

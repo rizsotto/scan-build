@@ -199,8 +199,12 @@ def _write_bug_report(handle: TextIO, prefix: Path | None, output_dir: Path, bug
     _ = handle.write(
         reindent(
             """
+        |<h2>Filter Results by File</h2>
+        |<input type="text" id="file_input" oninput="FilterByFile(this);"
+        |       placeholder="Enter a path or filename"
+        |       title="Enter a path or filename"/>
         |<h2>Reports</h2>
-        |<table class="sortable" style="table-layout:automatic">
+        |<table id="reports_table" class="sortable" style="table-layout:automatic">
         |  <thead>
         |    <tr>
         |      <td>Bug Group</td>

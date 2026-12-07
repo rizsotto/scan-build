@@ -457,6 +457,22 @@ class RefactoredMethodsTest(unittest.TestCase):
         self.assertEqual(len(rows), 3)
         self.assertEqual({row.count("<td") for row in rows}, {9})
 
+    def test_write_bug_report_has_file_filter(self):
+        import io
+
+        output = io.StringIO()
+        sut._write_bug_report(output, None, Path("/fake/output"), self.mock_bugs)
+        content = output.getvalue()
+
+        self.assertIn("<h2>Filter Results by File</h2>", content)
+        self.assertIn('id="file_input" oninput="FilterByFile(this);"', content)
+        self.assertIn('<table id="reports_table" class="sortable"', content)
+        # the filter looks at the third column of the rows
+        header = content.split("</thead>")[0].split("<td")
+        self.assertTrue(header[3].startswith(">File</td>"))
+        resource = Path(sut.__file__).parent / "resources" / "selectable.js"
+        self.assertIn("function FilterByFile(", resource.read_text())
+
     def test_write_bug_report_empty_data(self):
         """Test _write_bug_report with empty bug list."""
         import io
