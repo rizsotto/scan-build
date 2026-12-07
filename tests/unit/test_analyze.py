@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 import glob
+import json
 import ntpath
 import os
 import os.path
@@ -416,9 +417,9 @@ class ReportDirectoryTest(unittest.TestCase):
     def test_directory_name_comparison(self):
         with (
             tempfile.TemporaryDirectory() as tmp_dir,
-            sut.report_directory(tmp_dir, False) as report_dir1,
-            sut.report_directory(tmp_dir, False) as report_dir2,
-            sut.report_directory(tmp_dir, False) as report_dir3,
+            sut.report_directory(tmp_dir, False, True) as report_dir1,
+            sut.report_directory(tmp_dir, False, True) as report_dir2,
+            sut.report_directory(tmp_dir, False, True) as report_dir3,
         ):
             self.assertLess(report_dir1, report_dir2)
             self.assertLess(report_dir2, report_dir3)
@@ -494,3 +495,39 @@ class ReportFailurePreprocessErrorTest(unittest.TestCase):
             self.assertTrue(os.path.exists(base))
             with open(info_files[0]) as handle:
                 self.assertEqual(filename, handle.readline().strip())
+
+
+class PlistReportDirectoryTest(unittest.TestCase):
+    def run_entry_point(self, tmp_dir, code, *flags):
+        source = os.path.join(tmp_dir, "test.c")
+        with open(source, "w") as handle:
+            handle.write(code)
+        cdb = os.path.join(tmp_dir, "compile_commands.json")
+        with open(cdb, "w") as handle:
+            json.dump([{"directory": tmp_dir, "file": source, "command": "cc -c test.c"}], handle)
+        out = os.path.join(tmp_dir, "out")
+        argv = ["analyze-build", "-o", out, "--cdb", cdb, *flags]
+        with mock.patch("sys.argv", argv), self.assertLogs(level="WARNING") as logs:
+            sut.analyze_build()
+        return os.listdir(out), "\n".join(logs.output)
+
+    def test_clean_run_removes_report_directory(self):
+        for output_format in ["--plist", "--plist-multi-file", "--plist-html"]:
+            with self.subTest(output_format), tempfile.TemporaryDirectory() as tmp_dir:
+                reports, output = self.run_entry_point(tmp_dir, "int main() { return 0; }\n", output_format)
+                self.assertEqual([], reports)
+                self.assertIn("because it contains no report", output)
+
+    def test_clean_run_keeps_report_directory_when_asked(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            reports, output = self.run_entry_point(tmp_dir, "int main() { return 0; }\n", "--plist", "--keep-empty")
+            self.assertEqual(1, len(reports))
+            self.assertNotIn("scan-view", output)
+
+    def test_bugs_found_keeps_report_directory(self):
+        code = "int f() { int *p = 0; return *p; }\n"
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            reports, output = self.run_entry_point(tmp_dir, code, "--plist")
+            self.assertEqual(1, len(reports))
+            self.assertNotIn("scan-view", output)
+            self.assertIn(reports[0], output)

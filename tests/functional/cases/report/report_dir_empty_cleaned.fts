@@ -5,6 +5,8 @@
 # RUN: bash %s %t
 # RUN: cd %t; %{analyze-build} --output . --cdb input.json | bash %s check
 # RUN: cd %t; %{analyze-build} --output . --status-bugs --cdb input.json | bash %s check
+# RUN: cd %t; %{analyze-build} --output . --plist --cdb input.json | bash %s check
+# RUN: cd %t; %{analyze-build} --output . --plist-html --cdb input.json | bash %s check
 
 set -o errexit
 set -o nounset

@@ -10,6 +10,7 @@ import argparse
 import contextlib
 import datetime
 import functools
+import glob
 import logging
 import multiprocessing
 import os
@@ -88,12 +89,18 @@ def analyze_build() -> int:
         logger.error('cannot run the analyzer "%s". Check the --use-analyzer option or the PATH.', args.clang)
         return 2  # same as argparse uses for invalid arguments
     # will re-assign the report directory as new output
-    with report_directory(args.output, args.keep_empty) as args.output:
+    html = args.output_format in {"html", "plist-html"}
+    with report_directory(args.output, args.keep_empty, html) as args.output:
         # run the analyzer against a compilation db
         compilations = CompilationDatabase.load(args.cdb)
         run_analyzer_parallel(compilations, args)
         # cover report generation and bug counting
         number_of_bugs = document(args)
+        # clang writes a plist for every file, even without bugs. remove them
+        # when nothing was found, so the empty report directory goes too.
+        if not number_of_bugs and not args.keep_empty:
+            for plist in glob.glob(os.path.join(args.output, "*.plist")):
+                os.remove(plist)
         # set exit status as it was requested. (do not return the raw bug
         # count: exit codes wrap modulo 256, so 256 bugs would report clean)
         return 1 if args.status_bugs and number_of_bugs else 0
@@ -191,11 +198,12 @@ def run_analyzer_parallel(compilations: Iterable[Compilation], args: argparse.Na
 
 
 @contextlib.contextmanager
-def report_directory(hint: str, keep: bool) -> Generator[str, None, None]:
+def report_directory(hint: str, keep: bool, html: bool) -> Generator[str, None, None]:
     """Responsible for the report directory.
 
     hint -- could specify the parent directory of the output directory.
-    keep -- a boolean value to keep or delete the empty report directory."""
+    keep -- a boolean value to keep or delete the empty report directory.
+    html -- a boolean value whether the report can be viewed with scan-view."""
 
     stamp_format = "clanganalyzer-%Y-%m-%d-%H-%M-%S-%f-"
     stamp = datetime.datetime.now().strftime(stamp_format)
@@ -210,7 +218,7 @@ def report_directory(hint: str, keep: bool) -> Generator[str, None, None]:
         yield name
     finally:
         if os.listdir(name):
-            msg = f"Run 'scan-view {name}' to examine bug reports."
+            msg = f"Run 'scan-view {name}' to examine bug reports." if html else f"Report files are in '{name}'."
             keep = True
         else:
             if keep:
