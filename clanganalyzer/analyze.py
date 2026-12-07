@@ -321,8 +321,10 @@ def report_failure(opts: dict[str, Any]) -> None:
             run_command(cmd, cwd=cwd)
         except subprocess.CalledProcessError:
             # e.g. a missing header: the preprocessed file stays empty, but
-            # the failure still has to be reported
+            # the failure still has to be reported. (clang may delete the
+            # output on error, keep the file so the report link is valid.)
             logger.info("failed to preprocess %s", opts["source"], exc_info=True)
+            open(name, "a").close()
         # write general information about the crash. (write "\n" instead of
         # os.linesep: the text mode handle translates it on windows, while
         # os.linesep would end up as "\r\r\n".)
