@@ -117,11 +117,19 @@ Use the established logging patterns:
 ```python
 import logging
 
-logging.debug("Detailed information for debugging")
-logging.info("General information")
-logging.warning("Something unexpected happened")
-logging.error("An error occurred")
+logger = logging.getLogger(__name__)
+
+logger.debug("Detailed information for debugging")
+logger.info("General information")
+logger.warning("Something unexpected happened")
+logger.error("An error occurred")
 ```
+
+Use a module-level logger in each module, never the root `logging.*` functions.
+Logging is configured only at the entry point: `command_entry_point` sets the
+base config and `reconfigure_logging` applies `-v` levels. `reconfigure_logging`
+is also what runs in pool workers (through the pool initializer), so keep all
+handler and format setup there.
 
 ### File Operations
 Use context managers for file operations:

@@ -8,6 +8,8 @@ import re
 import shlex
 import subprocess
 
+logger = logging.getLogger(__name__)
+
 
 def _unescape_shell_arg(arg: str) -> str:
     """Remove escaping characters from a shell argument.
@@ -46,7 +48,7 @@ def run_command(command: list[str], cwd: str | None = None) -> list[str]:
     """
     try:
         directory = os.path.abspath(cwd) if cwd else os.getcwd()
-        logging.debug("exec command %s in %s", command, directory)
+        logger.debug("exec command %s in %s", command, directory)
         output: bytes = subprocess.check_output(
             command,
             cwd=directory,

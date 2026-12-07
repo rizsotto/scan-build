@@ -26,6 +26,8 @@ from urllib.parse import quote
 from clanganalyzer.clang import get_version
 from clanganalyzer.compilation import CompilationDatabase
 
+logger = logging.getLogger(__name__)
+
 __all__ = ["document"]
 
 
@@ -34,7 +36,7 @@ def document(args: argparse.Namespace) -> int:
 
     html_reports_available = args.output_format in {"html", "plist-html"}
 
-    logging.debug("count crashes and bugs")
+    logger.debug("count crashes and bugs")
     output_dir = Path(args.output)
     crash_count = sum(1 for _ in CrashReader.read(output_dir))
     bug_counter = BugCounter()
@@ -43,7 +45,7 @@ def document(args: argparse.Namespace) -> int:
     result = crash_count + bug_counter.total
 
     if html_reports_available and result:
-        logging.debug("generate index.html file")
+        logger.debug("generate index.html file")
         # common prefix for source files to have sorter path
         prefix = CompilationDatabase.file_commonprefix(args.cdb)
         # assemble the cover from multiple fragments
@@ -436,7 +438,7 @@ class BugParser:
             files = content.get("files", [])
             for bug in content.get("diagnostics", []):
                 if len(files) <= int(bug["location"]["file"]):
-                    logging.warning('Parsing bug from "%s" failed', filename)
+                    logger.warning('Parsing bug from "%s" failed', filename)
                     continue
 
                 yield BugParser.from_attributes(

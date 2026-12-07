@@ -29,6 +29,8 @@ from clanganalyzer.compilation import Compilation, CompilationDatabase, classify
 from clanganalyzer.config import get_disabled_architectures, get_ignored_flags, get_supported_languages
 from clanganalyzer.report import document
 
+logger = logging.getLogger(__name__)
+
 __all__ = ["analyze_build"]
 
 
@@ -50,22 +52,21 @@ def command_entry_point(function: Callable[[], int]) -> Callable[[], int]:
         """Execute function with proper housekeeping."""
         try:
             # Initialize logging
-            logging.basicConfig(format="%(name)s: %(message)s", level=logging.WARNING, stream=sys.stdout)
-            # Set logger name to executable name
-            logging.getLogger().name = os.path.basename(sys.argv[0])
+            prog = os.path.basename(sys.argv[0]).replace("%", "%%")
+            logging.basicConfig(format=f"{prog}: %(message)s", level=logging.WARNING, stream=sys.stdout)
 
             return function()
 
         except KeyboardInterrupt:
-            logging.warning("Keyboard interrupt")
+            logger.warning("Keyboard interrupt")
             return 130  # Standard signal received exit code
 
         except (OSError, subprocess.CalledProcessError):
-            logging.exception("Internal error.")
-            if logging.getLogger().isEnabledFor(logging.DEBUG):
-                logging.error("Please report this bug and attach the output to the bug report")
+            logger.exception("Internal error.")
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.error("Please report this bug and attach the output to the bug report")
             else:
-                logging.error("Please run this command again and turn on verbose mode (add '-vvvv' as argument).")
+                logger.error("Please run this command again and turn on verbose mode (add '-vvvv' as argument).")
             return 64  # Internal error exit code
 
         finally:
@@ -167,7 +168,7 @@ def _pool_initializer(verbose: int) -> None:
 def run_analyzer_parallel(compilations: Iterable[Compilation], args: argparse.Namespace) -> None:
     """Runs the analyzer against the given compilations."""
 
-    logging.debug("run analyzer against compilation database")
+    logger.debug("run analyzer against compilation database")
     consts = analyze_parameters(args)
     parameters = (dict(compilation.as_dict(), **consts) for compilation in compilations)
     # when verbose output requested execute sequentially
@@ -196,7 +197,7 @@ def report_directory(hint: str, keep: bool) -> Generator[str, None, None]:
         os.makedirs(parent_dir)
     name = tempfile.mkdtemp(prefix=stamp, dir=parent_dir)
 
-    logging.info("Report directory created: %s", name)
+    logger.info("Report directory created: %s", name)
 
     try:
         yield name
@@ -209,7 +210,7 @@ def report_directory(hint: str, keep: bool) -> Generator[str, None, None]:
                 msg = f"Report directory '{name}' contains no report, but kept."
             else:
                 msg = f"Removing directory '{name}' because it contains no report."
-        logging.warning(msg)
+        logger.warning(msg)
 
         if not keep:
             os.rmdir(name)
@@ -263,7 +264,7 @@ def run(opts: dict[str, Any]) -> dict[str, Any]:
     caller and the called method.)"""
 
     command = [opts["compiler"], "-c"] + opts["flags"] + [opts["source"]]
-    logging.debug("Run analyzer against '%s'", command)
+    logger.debug("Run analyzer against '%s'", command)
     return exclude(opts)
 
 
@@ -272,7 +273,7 @@ def logging_analyzer_output(opts: dict[str, Any] | None) -> None:
 
     if opts and "error_output" in opts:
         for line in opts["error_output"]:
-            logging.info(line)
+            logger.info(line)
 
 
 @require(["clang", "directory", "flags", "source", "output_dir", "language", "error_output", "exit_code"])
@@ -324,7 +325,7 @@ def report_failure(opts: dict[str, Any]) -> None:
             for line in opts["error_output"]:
                 handle.write(line + "\n")
     except (OSError, subprocess.CalledProcessError, ClangCompilationError):
-        logging.warning("failed to report failure", exc_info=True)
+        logger.warning("failed to report failure", exc_info=True)
 
 
 @require(["clang", "directory", "flags", "direct_args", "source", "output_dir", "output_format"])
@@ -354,10 +355,10 @@ def run_analyzer(opts: dict[str, Any], continuation: Callable[[dict[str, Any]], 
     except ClangCompilationError as ex:
         # Clang rejected the flags of this entry (e.g. a GCC-only flag in
         # the compilation database). Report it and let the run continue.
-        logging.warning("analysis failed: %s", ex)
+        logger.warning("analysis failed: %s", ex)
         return {"error_output": [str(ex)], "exit_code": 1}
     except subprocess.CalledProcessError as ex:
-        logging.warning("analysis failed", exc_info=True)
+        logger.warning("analysis failed", exc_info=True)
         result = {"error_output": ex.output, "exit_code": ex.returncode}
         if opts.get("output_failures", False):
             opts.update(result)
@@ -395,13 +396,13 @@ def language_check(
         language = classify_source(opts["source"], compiler == "c")
 
     if language is None:
-        logging.debug("skip analysis, language not known")
+        logger.debug("skip analysis, language not known")
         return {}
     elif language not in accepted:
-        logging.debug("skip analysis, language not supported")
+        logger.debug("skip analysis, language not supported")
         return {}
 
-    logging.debug("analysis, language: %s", language)
+    logger.debug("analysis, language: %s", language)
     opts.update({"language": language, "flags": ["-x", language] + opts["flags"]})
     return continuation(opts)
 
@@ -424,13 +425,13 @@ def arch_check(
             # the same, those should not change the pre-processing step.
             # But that's the only pass we have before run the analyzer.
             current = filtered_list.pop()
-            logging.debug("analysis, on arch: %s", current)
+            logger.debug("analysis, on arch: %s", current)
 
             opts.update({"flags": ["-arch", current] + opts["flags"]})
             return continuation(opts)
-        logging.debug("skip analysis, found not supported arch")
+        logger.debug("skip analysis, found not supported arch")
         return {}
-    logging.debug("analysis, on default arch")
+    logger.debug("analysis, on default arch")
     return continuation(opts)
 
 
@@ -443,9 +444,9 @@ def target_check(
     target = opts.pop("analyzer_target")
     if target is not None:
         opts.update({"flags": ["-target", target] + opts["flags"]})
-        logging.debug("analysis, target triple is %s", target)
+        logger.debug("analysis, target triple is %s", target)
     else:
-        logging.debug("analysis, default target triple")
+        logger.debug("analysis, default target triple")
     return continuation(opts)
 
 
@@ -511,6 +512,6 @@ def exclude(
         return len(relative) > 0 and relative[0] != os.pardir
 
     if any(contains(entry, opts["source"]) for entry in opts["excludes"]):
-        logging.debug("skip analysis, file requested to exclude")
+        logger.debug("skip analysis, file requested to exclude")
         return {}
     return continuation(opts)

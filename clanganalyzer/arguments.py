@@ -15,6 +15,8 @@ import tempfile
 
 from clanganalyzer.clang import get_checkers
 
+logger = logging.getLogger(__name__)
+
 # Default values
 DEFAULT_OUTPUT_DIR = tempfile.gettempdir()
 DEFAULT_CDB_FILE = "compile_commands.json"
@@ -29,11 +31,11 @@ def parse_args() -> argparse.Namespace:
     args = parser.parse_args()
 
     reconfigure_logging(args.verbose)
-    logging.debug("Raw arguments %s", sys.argv)
+    logger.debug("Raw arguments %s", sys.argv)
 
     normalize_args(args)
     validate_args(parser, args)
-    logging.debug("Parsed arguments: %s", args)
+    logger.debug("Parsed arguments: %s", args)
     return args
 
 
@@ -53,10 +55,11 @@ def reconfigure_logging(verbose_level: int) -> None:
     root.setLevel(level)
 
     # Choose format based on verbosity
+    prog = os.path.basename(sys.argv[0]).replace("%", "%%")
     if verbose_level <= 3:
-        fmt_string = "%(name)s: %(levelname)s: %(message)s"
+        fmt_string = f"{prog}: %(levelname)s: %(message)s"
     else:
-        fmt_string = "%(name)s: %(levelname)s: %(funcName)s: %(message)s"
+        fmt_string = f"{prog}: %(levelname)s: %(funcName)s: %(message)s"
 
     # Replace existing handlers
     handler = logging.StreamHandler(sys.stdout)
