@@ -532,7 +532,11 @@ def exclude(
 
         # When a directory contains a file, then the relative path to the
         # file from that directory does not start with a parent dir prefix.
-        relative = os.path.relpath(entry, directory).split(os.sep)
+        try:
+            relative = os.path.relpath(entry, directory).split(os.sep)
+        except ValueError:
+            # on windows: the file and the directory are on different drives
+            return False
         return len(relative) > 0 and relative[0] != os.pardir
 
     if any(contains(entry, opts["source"]) for entry in opts["excludes"]):

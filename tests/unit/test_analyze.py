@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 
 import glob
+import ntpath
 import os
 import os.path
 import platform
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest import mock
 
 import clanganalyzer.analyze as sut
@@ -203,6 +205,25 @@ class RunAnalyzerTest(unittest.TestCase):
         self.assertEqual(None, spy.arg)
         self.assertEqual(1, result["exit_code"])
         self.assertTrue(len(result["error_output"]) > 0)
+
+
+WINDOWS_OS = SimpleNamespace(path=ntpath, sep=ntpath.sep, pardir=ntpath.pardir)
+
+
+class ExcludeTest(unittest.TestCase):
+    @staticmethod
+    def exclude(source, excludes):
+        spy = Spy()
+        spy.success = {"analyzed": True}
+        return sut.exclude({"source": source, "excludes": excludes}, spy.call)
+
+    @mock.patch.object(sut, "os", WINDOWS_OS)
+    def test_source_in_excluded_dir_on_windows(self):
+        self.assertEqual({}, self.exclude("c:\\ex\\a.c", ["c:\\ex"]))
+
+    @mock.patch.object(sut, "os", WINDOWS_OS)
+    def test_excluded_dir_on_other_drive_on_windows(self):
+        self.assertEqual({"analyzed": True}, self.exclude("d:\\src\\a.c", ["c:\\ex"]))
 
 
 class ReportFailureTest(unittest.TestCase):
