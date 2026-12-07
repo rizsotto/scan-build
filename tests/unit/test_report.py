@@ -643,3 +643,16 @@ class AssembleCoverTest(unittest.TestCase):
         self.assertIn("&lt;script&gt;", content)
         self.assertNotIn("<9 & up>", content)
         self.assertIn("&lt;9 &amp; up&gt;", content)
+
+    def test_charset_is_declared_and_non_ascii_is_written_as_utf8(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            args = argparse.Namespace(output=tmpdir, html_title="Prüfung 検査", clang="clang")
+            fragment = Path(tmpdir) / "part.fragment"
+            _ = fragment.write_text("<p>ü.c: Größe</p>", encoding="utf-8")
+            with mock.patch.object(sut, "get_version", return_value="clang"):
+                sut.assemble_cover(args, None, [fragment])
+            raw = (Path(tmpdir) / "index.html").read_bytes()
+        content = raw.decode("utf-8")
+        self.assertIn('<meta charset="utf-8">', content)
+        self.assertIn("Prüfung 検査", content)
+        self.assertIn("ü.c: Größe", content)

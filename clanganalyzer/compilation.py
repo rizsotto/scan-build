@@ -104,7 +104,7 @@ class CompilationDatabase:
         :param filename: Path to compilation database JSON file
         :returns: Iterator of Compilation objects
         """
-        with open(filename) as handle:
+        with open(filename, encoding="utf-8") as handle:
             entries = json.load(handle)
 
         for entry_data in entries:
@@ -114,7 +114,7 @@ class CompilationDatabase:
     @staticmethod
     def file_commonprefix(filename: str) -> Path | None:
         """Create file prefix from a compilation database entries."""
-        with open(filename) as handle:
+        with open(filename, encoding="utf-8") as handle:
             return _commonprefix(item["file"] for item in json.load(handle))
 
 

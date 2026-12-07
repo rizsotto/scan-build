@@ -80,7 +80,7 @@ def assemble_cover(args: argparse.Namespace, prefix: Path | None, fragments: lis
     clang_version = escape(get_version(args.clang))
     date = escape(datetime.datetime.today().strftime("%c"))
 
-    with open(os.path.join(args.output, "index.html"), "w") as handle:
+    with open(os.path.join(args.output, "index.html"), "w", encoding="utf-8") as handle:
         indent = 0
         _ = handle.write(
             reindent(
@@ -88,6 +88,7 @@ def assemble_cover(args: argparse.Namespace, prefix: Path | None, fragments: lis
         |<!DOCTYPE html>
         |<html>
         |  <head>
+        |    <meta charset="utf-8">
         |    <title>{html_title}</title>
         |    <link type="text/css" rel="stylesheet" href="scanview.css"/>
         |    <script type='text/javascript' src="sorttable.js"></script>
@@ -108,7 +109,7 @@ def assemble_cover(args: argparse.Namespace, prefix: Path | None, fragments: lis
         )
         for fragment in fragments:
             # copy the content of fragments
-            with open(fragment) as input_handle:
+            with open(fragment, encoding="utf-8") as input_handle:
                 shutil.copyfileobj(input_handle, handle)
         _ = handle.write(
             reindent(
@@ -191,7 +192,7 @@ def bug_summary(output_dir: Path, bug_counter: "BugCounter") -> Path:
     """Bug summary is a HTML table to give a better overview of the bugs."""
 
     name = output_dir / "summary.html.fragment"
-    with open(name, "w") as handle:
+    with open(name, "w", encoding="utf-8") as handle:
         _write_bug_summary(handle, bug_counter)
     return name
 
@@ -264,7 +265,7 @@ def bug_report(output_dir: Path, prefix: Path | None) -> Path:
 
     name = output_dir / "bugs.html.fragment"
     bugs = BugParser.read_bugs(output_dir, True)
-    with open(name, "w") as handle:
+    with open(name, "w", encoding="utf-8") as handle:
         _write_bug_report(handle, prefix, output_dir, bugs)
     return name
 
@@ -322,7 +323,7 @@ def crash_report(output_dir: Path, prefix: Path | None) -> Path:
 
     name = output_dir / "crashes.html.fragment"
     crashes = CrashReader.read(output_dir)
-    with open(name, "w") as handle:
+    with open(name, "w", encoding="utf-8") as handle:
         _write_crash_report(handle, prefix, output_dir, crashes)
     return name
 
